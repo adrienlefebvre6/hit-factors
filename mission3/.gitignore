@@ -1,0 +1,4 @@
+base_clean.csv
+outputs/
+__pycache__/
+.ipynb_checkpoints/
