@@ -76,13 +76,15 @@ md("""
 | `duration_min` | duration (from `duration_ms`) |
 | `mode`, `explicit` | binary |
 | `key`, `time_signature` | categorical, one-hot encoded (key 0-11 is not an ordered scale) |
-| `genre_family` | **only in the `audio+genre` variant** (see section 5) |
+| `genre` | **only in the `audio+genre` variant** (see section 5) |
 
 | Excluded | Why |
 |---|---|
 | `peak_position`, `wks_on_chart`, `first_chart_week`, `days_to_chart`, `still_charting` | consequences of success = leakage |
 | `popularity`, `views` | measured after success |
-| release month / weekday | dates missing for many hits, not reliable yet |
+| release month / weekday, `release_date`, `release_precision` | dates missing for 44 % of hits vs 0 % of non-hits: even "date is missing" would reveal the class |
+| `lyrics`, `language_ft`, `lyr_*` | lyrics missing for 49 % of non-hits vs 9 % of hits (same problem); lyrics features come from missions 6-7 on the subset with lyrics |
+| `relabeled_hit`, `spotify_genres` | cleaning flag / raw text (the grouped `genre` is used instead) |
 | `year` | definition differs between hits (chart year) and non-hits (release year), and the hit rate per year is a sampling artefact, not a song property |
 | `id`, `song`, `artist`, raw `genres` | identifiers / raw text. Artist effect = mission 8 |
 
@@ -94,7 +96,7 @@ X = hm.select_features(df, FEATURE_SET)
 X_genre = hm.select_features(df, "audio+genre")
 
 # safety net: no leakage column can be in X
-assert not set(X_genre.columns) & set(hm.LEAKAGE), "leakage!"
+assert not set(X_genre.columns) & set(hm.LEAKAGE + hm.EXCLUDED), "leakage!"
 print("Inputs:", list(X.columns))
 display(X.describe(include="all").T[["count", "mean", "std", "min", "max"]])
 print("Missing values per column:"); print(X.isna().mean()[X.isna().any()].round(4))
@@ -169,11 +171,11 @@ plt.tight_layout(); plt.savefig(OUT / "cv_model_comparison.png", dpi=150); plt.s
 md("""
 ## 5. Does adding genre help?
 
-`genre_family` comes from the **artist's** Spotify genres, and for hits and non-hits the genres come from two different sources (TidyTuesday vs. Kaggle `artists.csv`).
+`genre` comes from the **artist's** Spotify genres, and for hits and non-hits the genres come from two different sources (TidyTuesday vs. Kaggle `artists.csv`).
 The share of `unknown` can therefore differ between the two groups for reasons unrelated to success. If adding genre gives a big jump, check first how much of it comes from the `unknown` category (the model may be recognising the *source*, not the genre).
 """)
 code("""
-display(pd.crosstab(df["genre_family"], df[hm.TARGET], normalize="columns").rename(columns={0: "non-hits", 1: "hits"})
+display(pd.crosstab(df["genre"], df[hm.TARGET], normalize="columns").rename(columns={0: "non-hits", 1: "hits"})
         .style.format("{:.1%}"))
 
 genre_raw = {}
