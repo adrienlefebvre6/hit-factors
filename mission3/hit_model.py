@@ -39,7 +39,7 @@ AUDIO_NUMERIC = [
 BINARY = ["mode", "explicit"]
 # Categorical features (one-hot encoded)
 AUDIO_CATEGORICAL = ["key", "time_signature"]
-GENRE = ["genre_family"]
+GENRE = ["genre"]  # genre family (base_clean.csv column `genre`)
 
 # Slots for missions 6-8 (lyrics sentiment, themes, featured artists, artist history...)
 NUMERIC_EXTRA: list[str] = []
@@ -49,11 +49,15 @@ CATEGORICAL_EXTRA: list[str] = []
 LEAKAGE = [
     "peak_position", "peak_rank", "wks_on_chart", "weeks_on_chart", "first_chart_week",
     "last_chart_week", "days_to_chart", "still_charting", "charted_before_2000",
-    "popularity", "views",
+    "popularity", "views", "relabeled_hit",
 ]
 # Not reliable yet (release dates missing for many hits) or not features
-EXCLUDED = ["release_date", "release_month", "release_weekday", "id", "song", "artist",
-            "genres", "lyrics", "year"]
+# Lyrics / release-date columns are missing far more often for non-hits (or hits): their
+# *missingness* alone would reveal the class, so they stay out until missions 6-8 build
+# proper features on the subset that has them.
+EXCLUDED = ["release_date", "release_precision", "release_month", "release_weekday", "id", "song",
+            "artist", "genres", "spotify_genres", "lyrics", "lyr_id", "lyr_n_matches", "language_ft",
+            "year"]
 
 FEATURE_SETS = {
     "audio": dict(num=AUDIO_NUMERIC, cat=AUDIO_CATEGORICAL, binary=BINARY),
@@ -69,6 +73,8 @@ def load_base(path: str = "base_clean.csv") -> pd.DataFrame:
     df = pd.read_csv(path, low_memory=False)
     if TARGET not in df.columns and "hit" in df.columns:
         df = df.rename(columns={"hit": TARGET})
+    if "genre" not in df.columns and "genre_family" in df.columns:
+        df = df.rename(columns={"genre_family": "genre"})
     if "duration_min" not in df.columns and "duration_ms" in df.columns:
         df["duration_min"] = df["duration_ms"] / 60_000
     if "explicit" in df.columns:
@@ -88,9 +94,9 @@ def feature_lists(feature_set: str = "audio", df: pd.DataFrame | None = None,
     num = list(fs["num"]) + NUMERIC_EXTRA + list(extra_num)
     cat = list(fs["cat"]) + CATEGORICAL_EXTRA + list(extra_cat)
     binary = list(fs["binary"])
-    bad = set(num + cat + binary) & set(LEAKAGE)
+    bad = set(num + cat + binary) & set(LEAKAGE + EXCLUDED)
     if bad:
-        raise ValueError(f"Leakage variables requested as inputs: {sorted(bad)}")
+        raise ValueError(f"Leakage / excluded variables requested as inputs: {sorted(bad)}")
     if df is not None:
         missing = [c for c in num + cat + binary if c not in df.columns]
         if missing:
