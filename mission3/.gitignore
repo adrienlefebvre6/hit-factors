@@ -1,4 +1,4 @@
 base_clean.csv
-outputs/
+outputs/*.joblib
 __pycache__/
 .ipynb_checkpoints/
