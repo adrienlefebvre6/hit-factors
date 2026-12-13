@@ -1,0 +1,6 @@
+,2000-2011,2012-2020,streaming era stronger / more negative?
+permutation importance share,0.11085253648949919,0.047791504999895075,no
+permutation importance rank,4.0,7.0,no
+LR coefficient (log-odds per min),-0.10254979238045148,-0.07187238679813447,no
+AUC of duration alone (shorter = hit),0.49894935932007367,0.5279785196091052,yes
+"PDP ratio, 5 min vs 3 min",0.8822715089468571,0.7751006544638845,yes
