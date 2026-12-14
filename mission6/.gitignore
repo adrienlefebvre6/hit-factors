@@ -1,0 +1,8 @@
+base_clean.csv
+*.parquet
+*.pkl
+*.joblib
+__pycache__/
+.ipynb_checkpoints/
+lyrics_en_clean.csv.gz
+roberta_test.csv
